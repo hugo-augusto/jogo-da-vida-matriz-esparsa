@@ -1,0 +1,629 @@
+
+\documentclass{article}
+
+\input{setup}
+
+\begin{document}
+
+\CAPA{Trabalho Prático 2: Jogo da Vida}{BCC202 - Estruturas de Dados 1}{Fábio Tavares Pinto e Hugo Augusto Silva de Faria}{Pedro Henrique Lopes Silva}
+
+\section{Introdução}
+
+O Jogo da Vida, criado pelo matemático John Conway em 1970, é um exemplo de autômato celular que demonstra como sistemas simples podem gerar comportamentos complexos e imprevisíveis. Este jogo é baseado em uma grade bidimensional onde cada célula pode estar viva ou morta, e o estado de cada célula é atualizado em iterações discretas com base em regras específicas. 
+
+Neste trabalho, desenvolvemos um programa para simular o Jogo da Vida usando a linguagem C. O objetivo principal é criar e manipular um tabuleiro representado por uma matriz esparsa bidimensional de inteiros, onde cada célula pode assumir os valores 0 (morta) ou 1 (viva). O programa foi projetado para realizar as seguintes operações: 
+
+\begin{itemize}
+\item Alocação e Desalocação de Memória: Implementamos funções para alocar e liberar memória para a matriz esparsa que representa o tabuleiro. Estas funções garantem uma gestão eficiente da memória durante a execução do programa, utilizando uma estrutura de lista encadeada para armazenar células vivas.
+
+\item Leitura e Impressão do Tabuleiro: Desenvolvemos funções para ler o estado inicial do tabuleiro a partir da entrada padrão e para imprimir o estado do tabuleiro na tela. Isso permite a visualização clara das células vivas e mortas em cada iteração.
+
+\item Evolução do Estado do Tabuleiro:O núcleo do programa é a implementação das regras do Jogo da Vida, que determina como as células mudam de estado com base no número de vizinhos vivos. A função de evolução itera sobre o tabuleiro, atualizando o estado de cada célula para refletir a próxima geração de acordo com as regras estabelecidas.
+
+\end{itemize}
+
+Este relatório detalha a estrutura do programa, as funções implementadas e o funcionamento geral do sistema. Através da implementação deste simulador, buscamos entender melhor como sistemas complexos podem emergir a partir de regras simples e explorar a aplicação prática de autômatos celulares em computação.
+
+
+\section{Arquivo de Cabeçalho (matriz.h)}
+
+O arquivo de cabeçalho \verb|matriz.h| define a interface para o módulo que implementa a manipulação de matrizes. Ele contém as declarações de tipos de dados e funções utilizadas para criar, modificar, buscar e desalocar matrizes. A seguir, estão descritos os principais componentes e suas funções: 
+
+\subsection{Código}
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+#pragma once
+
+// Estrutura para representar uma celula da matriz esparsa
+typedef struct Celula
+{
+    int linha;  // Linha da celula na matriz
+    int coluna; // Coluna da celula na matriz
+    struct Celula *direita;
+    struct Celula *baixo;
+} Celula;
+
+// Estrutura para representar a matriz esparsa
+typedef struct
+{
+    int n;          // Dimensao da matriz (n x n)
+    Celula *cabeca; // Cabeca da lista encadeada que representa a matriz
+} MatrizEsparsa;
+
+// Funcao para alocar memoria para uma matriz esparsa com dimensao n x n
+MatrizEsparsa *alocarMatrizEsparsa(int n); // Aloca e inicializa uma matriz esparsa de dimensao n x n
+
+// Funcao para desalocar a memoria usada por uma matriz esparsa
+void desalocarMatrizEsparsa(MatrizEsparsa **matriz); // Libera a memoria de uma matriz esparsa
+
+// Funcao para adicionar um elemento a matriz esparsa
+void adicionarElemento(MatrizEsparsa *matriz, int linha, int coluna); // Adiciona um elemento na posicao especificada
+
+// Funcao para buscar uma celula na matriz esparsa
+Celula *buscarCelula(MatrizEsparsa *matriz, int linha, int coluna); // Busca uma celula na posicao especificada
+
+ 
+
+ 
+ \end{lstlisting}
+
+ \subsection{Estrutura 'Celula'}
+
+ \par Essa parte do código define uma estrutura chamada Celula, que é usada para representar uma célula em uma matriz esparsa. A estrutura possui quatro campos:
+
+\begin{itemize}
+
+\item \verb|int linha|: Armazena o índice da linha em que a célula está localizada na matriz.
+
+\item \verb|int coluna|: Armazena o índice da coluna em que a célula está localizada na matriz.
+
+
+\item \verb|Celula *direita|: Um ponteiro para outra célula que está à direita da célula atual, permitindo a navegação horizontal na matriz esparsa.
+
+\item \verb|Celula *baixo|: Um ponteiro para outra célula que está abaixo da célula atual, permitindo a navegação vertical na matriz esparsa.
+
+ \end{itemize}
+ 
+
+ \subsection{Estrutura 'MatrizEsparsa'}
+
+A estrutura \verb|MatrizEsparsa| é definida para representar uma matriz esparsa de dimensão \verb|n x n|. Ela contém: 
+
+\begin{itemize}
+    \item \verb|int n|: Um inteiro que representa a dimensão da matriz. Para uma matriz \verb|n x n|, \verb|n| indica tanto o número de linhas quanto de colunas. 
+    \item \verb|Celula *cabeca|: Um ponteiro para a primeira célula da lista encadeada que representa a matriz esparsa. Cada célula armazena informações sobre uma posição específica na matriz. 
+\end{itemize}
+
+ \subsection{Funções Declaradas}
+
+ \begin{itemize}
+
+ \item \verb|MatrizEsparsa *alocarMatrizEsparsa(int n)|: Esta função aloca memória para uma nova matriz esparsa com a dimensão \verb|n x n|. Ela inicializa a lista encadeada de células e retorna um ponteiro para a estrutura \verb|MatrizEsparsa| recém-alocada. Se a alocação falhar, retorna \verb|NULL|. 
+
+ \item void desalocarMatrizEsparsa(MatrizEsparsa **matriz): Esta função libera a memória alocada para uma matriz esparsa. Ela percorre a lista encadeada de células, liberando cada célula, depois libera a cabeça da lista e, finalmente, libera a estrutura `MatrizEsparsa`, garantindo que todos os recursos de memória sejam corretamente desalocados. 
+
+\item void adicionarElemento(MatrizEsparsa *matriz, int linha, int coluna): Adiciona um novo elemento na posição especificada (linha e coluna) na matriz esparsa. Se a posição já contiver um elemento, o novo elemento substitui o anterior.  
+
+\item void imprimeReticulado(Tabuleiro *tab): Imprime o estado atual do tabuleiro na tela. Cada célula é exibida com um espaço entre os valores, e cada linha do tabuleiro é impressa em uma nova linha.
+
+\item Celula *buscarCelula(MatrizEsparsa *matriz, int linha, int coluna): Busca e retorna um ponteiro para a célula na posição especificada da matriz esparsa. Se a célula não existir, a função retorna NULL`. 
+
+ \end{itemize}
+
+
+\section{Arquivo de Implementação (matriz.c)}
+
+O arquivo de implementação \verb|matriz.c| contém a definição das funções declaradas no arquivo de cabeçalho \verb|matriz.h|. Essas funções são responsáveis pela alocação, desalocação, adição, remoção e busca de elementos em uma matriz esparsa. A seguir, estão descritas as principais funções e sua implementação: 
+
+\subsection{Função alocarMatrizEsparsa}
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+// Funcao para alocar memoria para uma matriz esparsa de dimensao n x n
+MatrizEsparsa *alocarMatrizEsparsa(int n)
+{
+    MatrizEsparsa *matriz = (MatrizEsparsa *)malloc(sizeof(MatrizEsparsa));
+    if (matriz == NULL)
+    {
+        printf("Erro de memoria\n");
+        return NULL;
+    }
+
+    matriz->n = n;
+    matriz->cabeca = NULL;
+
+    return matriz;
+}
+\end{lstlisting}
+
+\par A função \verb|alocarMatrizEsparsa| aloca memória para uma matriz esparsa de dimensão \verb|n x n|. Ela cria a estrutura \verb|MatrizEsparsa|, define o tamanho da matriz e inicializa a lista de células como vazia. Se a alocação de memória falhar, a função imprime uma mensagem de erro e retorna \verb|NULL|; caso contrário, retorna o ponteiro para a matriz criada.
+
+\subsection{Função desalocarMatrizEsparsa}
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+// Funcao para desalocar a memoria de uma matriz esparsa
+void desalocarMatrizEsparsa(MatrizEsparsa **matriz)
+{
+    if (matriz == NULL || *matriz == NULL)
+    {
+        return;
+    }
+
+    Celula *linhaAtual = (*matriz)->cabeca;
+    while (linhaAtual != NULL)
+    {
+        Celula *colunaAtual = linhaAtual;
+        linhaAtual = linhaAtual->baixo;
+
+        while (colunaAtual != NULL)
+        {
+            Celula *temp = colunaAtual;
+            colunaAtual = colunaAtual->direita;
+            free(temp);
+        }
+    }
+
+    free(*matriz);
+    *matriz = NULL;
+}
+\end{lstlisting}
+
+\par A função \verb|desalocarMatrizEsparsa| libera a memória de uma matriz esparsa e suas células. Ela percorre a lista de células, liberando cada uma, depois libera a estrutura \verb|MatrizEsparsa| e define o ponteiro como \verb|NULL| para evitar acessos a memória desalocada.
+
+\subsection{Função adicionarElemento}
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+// Funcao para adicionar um elemento a matriz esparsa
+void adicionarElemento(MatrizEsparsa *matriz, int linha, int coluna)
+{
+    Celula *novaCelula = (Celula *)malloc(sizeof(Celula));
+    if (novaCelula == NULL)
+    {
+        printf("Erro de memoria\n");
+        return;
+    }
+
+    novaCelula->linha = linha;
+    novaCelula->coluna = coluna;
+    novaCelula->direita = NULL;
+    novaCelula->baixo = NULL;
+
+    // Insercao na lista encadeada na ordem correta
+    Celula **atual = &(matriz->cabeca);
+    while (*atual != NULL && ((*atual)->linha < linha || ((*atual)->linha == linha && (*atual)->coluna < coluna)))
+    {
+        if ((*atual)->linha == linha)
+        {
+            atual = &((*atual)->direita);
+        }
+        else
+        {
+            atual = &((*atual)->baixo);
+        }
+    }
+
+    novaCelula->direita = *atual;
+
+    // Verificao do valor de (*atual)->linha para definir novaCelula->baixo
+    if (*atual != NULL && (*atual)->linha == linha)
+    {
+        novaCelula->baixo = (*atual)->baixo;
+    }
+    else
+    {
+        novaCelula->baixo = NULL;
+    }
+
+    *atual = novaCelula;
+}
+\end{lstlisting}
+
+\par A função \verb|adicionarElemento| insere uma nova célula na matriz esparsa na posição especificada por \verb|linha| e \verb|coluna|. A nova célula é alocada dinamicamente e inserida na lista de forma a manter a ordenação das células. A função percorre a lista até encontrar a posição correta e ajusta os ponteiros \verb|direita| e \verb|baixo| conforme necessário para inserir a nova célula.
+
+\par A função \verb|removerElemento| busca e remove uma célula específica da matriz esparsa, localizada pela combinação de \verb|linha| e \verb|coluna|. Durante a busca, a função percorre a lista encadeada de células na matriz, ajustando os ponteiros \verb|direita| e \verb|baixo| conforme necessário. Quando a célula correspondente é encontrada, ela é removida da lista e a memória que ela ocupa é liberada. Se a célula não for encontrada, nenhuma ação é realizada.
+
+\subsection{Função buscarCelula}
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+// Funcao para buscar uma celula na matriz esparsa
+Celula *buscarCelula(MatrizEsparsa *matriz, int linha, int coluna)
+{
+    Celula *atual = matriz->cabeca;
+    while (atual != NULL)
+    {
+        if (atual->linha == linha && atual->coluna == coluna)
+        {
+            return atual;
+        }
+        if (atual->linha == linha)
+        {
+            atual = atual->direita;
+        }
+        else
+        {
+            atual = atual->baixo;
+        }
+    }
+    return NULL;
+}
+\end{lstlisting}
+
+\par A função \verb|buscarCelula| procura por uma célula na matriz esparsa na posição especificada por \verb|linha| e \verb|coluna|. Ela percorre a lista encadeada e retorna o ponteiro para a célula encontrada, ou \verb|NULL| se a célula não existir. A função utiliza os ponteiros \verb|direita| e \verb|baixo| para navegar pela matriz até encontrar a célula desejada.
+
+
+\section{Arquivo de Cabeçalho (automato.h)}
+
+O arquivo de cabeçalho \verb|automato.h| define a interface para o módulo que implementa a evolução de um autômato celular, representado por uma matriz esparsa. Ele contém as declarações de funções utilizadas para ler o estado inicial do autômato, evoluí-lo ao longo de várias gerações e imprimir o estado atual na tela. A seguir, estão descritos os principais componentes e suas funções: 
+
+\subsection{Código}
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+#pragma once
+
+#include "matriz.h" // Inclua o cabecalho onde MatrizEsparsa esta definido
+
+// Estrutura para representar o automato
+typedef struct
+{
+    MatrizEsparsa *matriz;
+    int n;
+} Automato;
+
+// Funcao para inicializar o automato
+Automato* inicializarAutomato(int n);
+
+// Funcao para liberar a memoria do automato
+void desalocarAutomato(Automato** automato);
+
+// Funcao para ler o estado inicial do automato a partir da entrada padrao
+void LeituraReticulado(Automato* automato);
+
+// Funcao para evoluir o estado do automato para a geracao N
+void evoluirAutomato(Automato* automato, int geracoes);
+
+// Funcao para imprimir o estado atual do automato na tela
+void imprimeReticulado(Automato* automato);
+ \end{lstlisting}
+ 
+ \subsection{Estrutura 'Automato'}
+
+Essa parte do código define uma estrutura chamada \verb|Automato|, que é utilizada para representar um autômato celular, que evolui ao longo de várias gerações em um reticulado. A estrutura possui dois campos:  
+
+\begin{itemize}
+    \item *MatrizEsparsa matriz: Um ponteiro para uma matriz esparsa, onde o estado atual do autômato é armazenado. Essa matriz esparsa representa o reticulado do autômato, com as células vivas em posições específicas.
+    \item int n: Um inteiro que representa a dimensão do reticulado, ou seja, o número de linhas e colunas da matriz esparsa. 
+\end{itemize}
+
+
+ \subsection{Funções Declaradas}
+
+ \begin{itemize}
+
+ \item *Automato inicializarAutomato(int n)**: Esta função aloca memória para um novo autômato com um reticulado de dimensão n x n. Ela inicializa a matriz esparsa associada ao autômato e retorna um ponteiro para a estrutura Automato recém-alocada. Se a alocação falhar, retorna NULL. 
+
+ \item  void desalocarAutomato(Automato automato)**: Esta função libera a memória alocada para o autômato. Ela primeiro desaloca a matriz esparsa associada ao autômato e, em seguida, libera a memória da estrutura Automato, garantindo que todos os recursos de memória sejam corretamente desalocados. 
+
+\item *void LeituraReticulado(Automato automato)**: Esta função lê o estado inicial do autômato a partir da entrada padrão. Os valores lidos são utilizados para definir as células vivas na matriz esparsa, configurando o reticulado inicial do autômato.
+
+\item  *void evoluirAutomato(Automato automato, int geracoes)**: Esta função aplica as regras de evolução do autômato ao longo de um número especificado de gerações. A cada geração, ela atualiza o estado do reticulado na matriz esparsa, modificando a posição das células vivas de acordo com as regras definidas.
+
+\item *void imprimeReticulado(Automato automato)**: Esta função imprime o estado atual do reticulado do autômato na tela. Ela percorre a matriz esparsa e exibe as células vivas, permitindo a visualização do estado do autômato após cada evolução.
+
+
+ \end{itemize}
+
+
+\section{Arquivo de Implementação (automato.c)}
+
+O arquivo de implementação automato.c contém a definição das funções declaradas no arquivo de cabeçalho automato.h. Essas funções são responsáveis pela leitura, evolução e impressão do estado de uma matriz esparsa no contexto do Jogo da Vida. A seguir, estão descritas as principais funções e sua implementação:
+
+
+\subsection{Função inicializarAutomato }
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+Automato* inicializarAutomato(int n)
+{
+    Automato* automato = (Automato*)malloc(sizeof(Automato));
+    if (automato == NULL)
+    {
+        printf("Erro de memoria\n");
+        return NULL;
+    }
+
+    automato->matriz = alocarMatrizEsparsa(n);
+    if (automato->matriz == NULL)
+    {
+        free(automato);
+        return NULL;
+    }
+
+    automato->n = n;
+    return automato;
+}
+
+ \end{lstlisting}
+
+ \par A função inicializarAutomato é responsável por criar e inicializar uma nova instância da estrutura Automato. Ela recebe um inteiro n que define a dimensão da matriz esparsa que será usada pelo autômato. A função começa alocando memória para a estrutura Automato. Caso a memória seja alocada com sucesso, a função chama alocarMatrizEsparsa para inicializar a matriz esparsa dentro da estrutura. Se tudo for bem-sucedido, o campo n é preenchido, e a função retorna um ponteiro para a nova estrutura Automato.
+
+
+\subsection{Função desalocarAutomato  }
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+void desalocarAutomato(Automato** automato)
+{
+    if (automato == NULL || *automato == NULL)
+        return;
+
+    desalocarMatrizEsparsa(&((*automato)->matriz));
+    free(*automato);
+    *automato = NULL;
+}
+
+ \end{lstlisting}
+
+ \par A função desalocarAutomato libera a memória associada a um objeto Automato, incluindo sua matriz esparsa. Após desalocar a matriz, ela libera o próprio Automato e define o ponteiro para NULL para evitar acessos inválidos.
+
+ 
+\subsection{Função LeituraReticulado  }
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+void LeituraReticulado(Automato* automato)
+{
+    int n = automato->n;
+    int valor;
+
+    for (int i = 0; i < n; i++)
+    {
+        for (int j = 0; j < n; j++)
+        {
+            scanf("%d", &valor);
+            if (valor == 1)
+            {
+                adicionarElemento(automato->matriz, i, j);
+            }
+        }
+    }
+}
+
+
+ \end{lstlisting}
+
+ \par A função LeituraReticulado é responsável por ler o estado inicial da matriz esparsa do autômato a partir da entrada padrão. Ela percorre cada célula da matriz n x n e lê o valor correspondente. Se o valor lido for 1, a célula é adicionada à matriz esparsa usando a função adicionarElemento.
+
+ 
+\subsection{Função evoluirAutomato  }
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+void evoluirAutomato(Automato* automato, int geracoes)
+{
+    for (int g = 0; g < geracoes; g++)
+    {
+        MatrizEsparsa* novaMatriz = alocarMatrizEsparsa(automato->n);
+        if (novaMatriz == NULL)
+        {
+            printf("Erro ao alocar memoria para a nova matriz esparsa.\n");
+            return;
+        }
+
+        for (int i = 0; i < automato->n; i++)
+        {
+            for (int j = 0; j < automato->n; j++)
+            {
+                int vizinhosVivos = 0;
+
+                for (int x = -1; x <= 1; x++)
+                {
+                    for (int y = -1; y <= 1; y++)
+                    {
+                        if (x == 0 && y == 0)
+                            continue;
+
+                        int novaLinha = i + x;
+                        int novaColuna = j + y;
+
+                        if (novaLinha >= 0 && novaLinha < automato->n && novaColuna >= 0 && novaColuna < automato->n)
+                        {
+                            if (buscarCelula(automato->matriz, novaLinha, novaColuna) != NULL)
+                                vizinhosVivos++;
+                        }
+                    }
+                }
+
+                Celula* celulaAtual = buscarCelula(automato->matriz, i, j);
+                if (celulaAtual != NULL)
+                {
+                    if (vizinhosVivos == 2 || vizinhosVivos == 3)
+                    {
+                        adicionarElemento(novaMatriz, i, j);
+                    }
+                }
+                else
+                {
+                    if (vizinhosVivos == 3)
+                    {
+                        adicionarElemento(novaMatriz, i, j);
+                    }
+                }
+            }
+        }
+
+        desalocarMatrizEsparsa(&(automato->matriz));
+        automato->matriz = novaMatriz;
+    }
+}
+
+ \end{lstlisting}
+
+ \par A função evoluirAutomato é responsável por evoluir o estado de um autômato celular que segue as regras do Jogo da Vida de Conway ao longo de várias gerações. O objetivo desta função é calcular o estado do autômato após um número específico de gerações, utilizando um loop iterativo para alcançar o resultado desejado. A função recebe dois parâmetros principais: um ponteiro para a estrutura Automato e o número de gerações a serem aplicadas (geracoes).
+
+O processo começa alocando memória para uma nova matriz esparsa (novaMatriz), que armazenará o estado atualizado do autômato após cada geração. Caso a alocação de memória falhe, a função imprime uma mensagem de erro e encerra a execução.
+
+Com a nova matriz alocada, a função percorre cada célula da matriz atual, contando o número de vizinhos vivos ao redor de cada célula. Esse processo é realizado verificando todas as oito direções ao redor de cada célula, exceto a própria célula. Com base no número de vizinhos vivos, as regras do Jogo da Vida são aplicadas para determinar o estado da célula na próxima geração: se a célula estiver viva e tiver 2 ou 3 vizinhos vivos, ela permanece viva; caso contrário, ela morre. Se a célula estiver morta e tiver exatamente 3 vizinhos vivos, uma nova célula nasce nessa posição.
+
+Após a atualização de todas as células, a matriz antiga é desalocada para liberar a memória, e a função continua o processo com a nova matriz. Esse ciclo se repete até que todas as gerações tenham sido processadas. Finalmente, o autômato é atualizado com a matriz resultante após o número total de gerações especificado, representando o estado final do autômato após todas as evoluções.
+
+ 
+\subsection{Função   imprimeReticulado}
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+void imprimeReticulado(Automato* automato)
+{
+    int n = automato->n;
+
+    printf("\n");
+
+    for (int i = 0; i < n; i++)
+    {
+        for (int j = 0; j < n; j++)
+        {
+            if (buscarCelula(automato->matriz, i, j) != NULL)
+            {
+                printf("1 ");
+            }
+            else
+            {
+                printf("0 ");
+            }
+        }
+        printf("\n");
+    }
+    printf("\n");
+}
+
+ \end{lstlisting}
+
+ \par A função \verb|imprimeReticulado| é responsável por imprimir o estado atual do autômato na tela. Ela percorre toda a matriz esparsa, verificando cada célula para determinar se está viva ou morta. Se a célula estiver viva, a função imprime \verb|1|; caso contrário, imprime \verb|0|. Isso permite visualizar o estado atual do autômato no terminal, oferecendo uma representação clara do tabuleiro. 
+
+
+\section{Arquivo de Implementação (tp.c)}
+
+O arquivo de implementação tp.c contém o código principal que utiliza as funções declaradas nos arquivos de cabeçalho automato.h e matriz.h, e implementadas em automato.c e matriz.c. Este arquivo orquestra a execução do programa, gerencia a entrada e saída de dados, e controla a evolução do autômato celular ao longo das gerações. A seguir, está descrito o funcionamento das principais seções e funções deste arquivo: 
+
+
+ \subsection{Inclusão de Cabeçalhos}
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+include <stdio.h>
+include <stdlib.h>
+include "automato.h"
+ \end{lstlisting}
+
+\par Inclui as bibliotecas necessárias para entrada e saída padrão e alocação de memória, além do arquivo de cabeçalho \verb|automato.h|, que contém as declarações das funções e definições do \verb|Automato|.   
+
+\subsection{Função main}
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+int main()
+{
+    int n, geracoes;
+
+    // Le a dimensao do tabuleiro e o numero de geracoes.
+    scanf("%d %d", &n, &geracoes);
+
+    // Inicializa o automato
+    Automato* automato = inicializarAutomato(n);
+
+    // Le o estado inicial do reticulado.
+    LeituraReticulado(automato);
+
+    // Evolui o automato para o numero especificado de geracoes.
+    evoluirAutomato(automato, geracoes);
+
+    // Imprime o estado do reticulado apos as geracoes.
+    imprimeReticulado(automato);
+
+    // Desaloca a memoria usada pelo automato.
+    desalocarAutomato(&automato);
+    
+    return 0;
+}
+ \end{lstlisting}
+
+ \par A função main é o ponto de entrada do programa. Declara duas variáveis, n (dimensão do tabuleiro) e geracoes (número de gerações a serem evoluídas). Utiliza scanf para ler esses valores da entrada padrão.
+
+\subsection{Chamadas das Funções}
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+    inicializarAutomato(n);
+
+    LeituraReticulado(automato);
+
+    evoluirAutomato(automato, geracoes);
+
+    imprimeReticulado(automato);
+
+    desalocarAutomato(&automato);
+
+\end{lstlisting}
+
+\begin{itemize}
+
+\item Inicialização: Chama a função inicializarAutomato para alocar memória e inicializar o autômato com a dimensão especificada. .
+
+\item Leitura do Reticulado: Chama a função LeituraReticulado para ler o estado inicial do tabuleiro a partir da entrada padrão.
+
+\item Evolução do Autômato: Chama a função evoluirAutomato para evoluir o autômato pelo número especificado de gerações.
+
+\item Impressão do Reticulado: Chama a função imprimeReticulado para imprimir o estado final do tabuleiro.
+
+\item Desalocação de Memória: Chama a função desalocarAutomato para liberar a memória alocada para o autômato, evitando vazamentos de memória.
+
+\end{itemize}
+
+\subsection{Fim da Função main}
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+return 0;
+}
+
+ \end{lstlisting}
+
+ \par Retorna 0, indicando que o programa terminou com sucesso.
+
+\section{Impressões gerais}
+
+\par   A implementação deste projeto foi uma experiência enriquecedora, especialmente na manipulação de estruturas de dados dinâmicas em C. Gerenciar a alocação e desalocação de memória para a matriz esparsa foi um aspecto desafiador, mas gratificante, pois exigiu uma atenção meticulosa aos detalhes para evitar erros comuns, como vazamentos de memória.
+\par Embora depurar erros de segmentação e garantir a integridade da estrutura de dados tenha sido uma tarefa árdua, enfrentar essas dificuldades foi inicialmente frustrante, mas proporcionou um aprendizado profundo sobre como tratar problemas de memória e otimizar o uso de recursos em programas C. 
+\par A implementação das funções para evoluir a matriz também foi desafiadora, especialmente ao considerar a eficiência e a clareza do código. Este projeto, como um todo, aprimorou minhas habilidades técnicas e me ofereceu uma compreensão mais profunda do poder das estruturas de dados dinâmicas e da elegância das soluções algorítmicas simples. 
+\par Observar a evolução da matriz ao longo das gerações, seguindo as regras do Jogo da Vida, evidenciou como regras simples podem criar padrões e comportamentos complexos, ressaltando o impacto da computação algorítmica. 
+
+\section{Análise}
+
+\par Vamos analisar o tempo de execução do código e se teve algum vazamento de memória.
+
+\subsection{Tempo de Execução}
+\par Testamos o tempo de execução da entrada do teste 20.in. O resultado obtido foi:
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+real    0m0.459s
+user    0m0.070s
+sys     0m0.029s
+
+ \end{lstlisting}
+
+\subsection{Valgrind}
+\par Utilizamos o Valgrind para verificar se teve algum vazamento de memória, também com a entrada do teste 20.in. O resultado obtido foi:
+
+\begin{lstlisting}[caption={},label={lst:cod1},language={[x86masm]Assembler}]
+==56611== HEAP SUMMARY:
+==56611==     in use at exit: 0 bytes in 0 blocks
+==56611==   total heap usage: 127 allocs, 127 frees, 5,024 bytes allocated
+==56611== 
+==56611== All heap blocks were freed -- no leaks are possible
+==56611== 
+==56611== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+ \end{lstlisting}
+
+
+
+
+
+\section{Conclusão}
+\par Após a implementação e execução do nosso programa, podemos concluir que o desempenho e a eficiência do código foram satisfatórios. Utilizamos o comando time para medir o tempo de execução do nosso programa e observamos que o tempo de execução foi excelente, evidenciando a eficiência das funções implementadas.
+
+\par Além disso, utilizamos a ferramenta valgrind para verificar possíveis vazamentos de memória durante a execução do programa. Os resultados mostraram que não houve vazamentos de memória, indicando que a alocação e desalocação de memória foram realizadas corretamente em todas as funções do código.
+
+\par O programa cumpriu com sucesso todos os requisitos propostos, evoluindo corretamente o estado da matriz esparsa conforme as regras do Jogo da Vida. A impressão do tabuleiro nas diversas gerações também foi realizada conforme esperado, proporcionando uma visualização clara da evolução das células ao longo do tempo. 
+
+\par Em resumo, o projeto alcançou seus objetivos com um código eficiente e sem problemas de memória, demonstrando um bom entendimento e aplicação das técnicas de alocação dinâmica de memória e manipulação de matrizes esparsas. A utilização de uma matriz esparsa foi particularmente vantajosa, pois permitiu uma gestão eficiente da memória ao representar grandes tabuleiros com a maioria dos elementos como zero, reduzindo significativamente o uso de espaço e melhorando a eficiência das operações. Além disso, a implementação adequada das ferramentas de análise de desempenho garantiu que o programa fosse executado de forma otimizada. O resultado final foi obtido com sucesso, validando a eficácia das soluções implementadas e a escolha da estrutura de dados esparsa para o problema em questão.
+
+ 
+
+
+\end{document}
